@@ -151,11 +151,37 @@ const modal = {
   closeButton: document.getElementById("project-modal-close"),
 };
 
+const PROJECT_PARAM = "project";
+
+/** URL-safe id for a project, e.g. "Kelal SMS" -> "kelal-sms". */
+function projectSlug(project) {
+  return project.title
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function setProjectParam(slug) {
+  const url = new URL(window.location.href);
+  if (slug) url.searchParams.set(PROJECT_PARAM, slug);
+  else url.searchParams.delete(PROJECT_PARAM);
+  history.replaceState(null, "", url);
+}
+
 function initModal() {
   modal.closeButton.addEventListener("click", () => modal.dialog.close());
+  // Fires for the close button and for Escape alike.
+  modal.dialog.addEventListener("close", () => setProjectParam(null));
+
+  // Each project popup has its own URL: ?project=<slug>.
+  const slug = new URLSearchParams(window.location.search).get(PROJECT_PARAM);
+  const project = data.projects.find((p) => projectSlug(p) === slug);
+  if (project) openModal(project);
 }
 
 function openModal(project) {
+  setProjectParam(projectSlug(project));
   modal.title.innerText = project.title;
   modal.year.innerText = project.year;
   modal.text.innerHTML = project.text;
